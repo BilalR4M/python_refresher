@@ -1,0 +1,1 @@
+In Python you can start learning by writing simple code, exploring variables and data types, and practicing with functions and classes.
