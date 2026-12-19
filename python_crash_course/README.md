@@ -121,6 +121,13 @@ For the project chapters, don't aim to finish every feature or exercise in the a
 - [ ] Review weak spots
 - [ ] Build a small Python project independently to consolidate the refresher
 
+### Current progress
+
+- Chapters 1–9 examples have been committed.
+- Chapter 10 examples cover file reading/writing, exceptions, and JSON persistence.
+- Chapter 11 examples include city-function and anonymous-survey tests.
+- Day 1 remains in progress until all chapter goals above are completed.
+
 ## Notes / topics to revisit
 
 _Add notes here during the sprint._
