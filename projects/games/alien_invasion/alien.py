@@ -5,21 +5,27 @@ from pygame.sprite import Sprite
 class Alien(Sprite):
     """A class to represent a single alien in the fleet."""
 
-    def __init__(self, ai_game):
+    def __init__(self, ai_game, alien_type='green'):
         """Initialize the alien and set its starting position."""
         super().__init__()
         self.screen = ai_game.screen
         self.settings = ai_game.settings
+        self.alien_type = alien_type
 
-        # Load the alien image and set its rect attribute.
-        self.image = pygame.image.load('assets/ship/space_ship_v1.png')
+        color, speed_mult, points, size = self.settings.alien_types[alien_type]
+        self.color = color
+        self.speed_mult = speed_mult
+        self.points = points
+
+        # Build a procedural surface
+        self.image = pygame.Surface(size, pygame.SRCALPHA)
+        pygame.draw.ellipse(self.image, color, self.image.get_rect())
+        pygame.draw.rect(self.image, (0, 0, 0), (size[0]//3, size[1]//3, size[0]//3, size[1]//3))
         self.rect = self.image.get_rect()
 
-        # Start each new alien near the top left of the screen.
         self.rect.x = self.rect.width
         self.rect.y = self.rect.height
 
-        # Store the alien's exact horizontal position.
         self.x = float(self.rect.x)
 
     def check_edges(self):
@@ -30,5 +36,6 @@ class Alien(Sprite):
     def update(self):
         """Move the alien right or left."""
         self.x += (self.settings.alien_speed *
+                   self.speed_mult *
                    self.settings.fleet_direction)
         self.rect.x = self.x
