@@ -1,5 +1,7 @@
 import pygame
-from ..settings import SHIP_SPEED, SHIP_ACCEL, SHIP_DAMP, BULLET_SPEED, BULLET_W, BULLET_H, LOGICAL_W, LOGICAL_H, SHIP_SAFE_Y
+from ..settings import SHIP_SPEED, SHIP_ACCEL, SHIP_DAMP, LOGICAL_W, LOGICAL_H, SHIP_SAFE_Y
+from .bullet import Bullet
+from .muzzle_flash import MuzzleFlash
 
 
 class Ship:
