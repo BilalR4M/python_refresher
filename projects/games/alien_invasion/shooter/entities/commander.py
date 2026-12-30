@@ -81,7 +81,7 @@ class Commander:
         if self.fire_cd <= 0:
             self.fire_cd = 1.6
             self.telegraph = 0.0
-            self.game.bullets.append(EnemyBullet(self.game, self.rect.centerx, self.rect.bottom))
+            self.game.enemy_bullets.append(EnemyBullet(self.game, self.rect.centerx, self.rect.bottom))
 
     def hit(self, dmg=1):
         self.hp -= dmg

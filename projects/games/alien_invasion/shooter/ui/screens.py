@@ -7,6 +7,7 @@ class Screens:
         self.game = game
         self.font_big = pygame.font.SysFont('consolas', 56, bold=True)
         self.font = pygame.font.SysFont('consolas', 24)
+        self.play_rect = pygame.Rect(0, 0, 0, 0)
 
     def draw_title(self, surf):
         overlay = pygame.Surface((LOGICAL_W, LOGICAL_H), pygame.SRCALPHA)

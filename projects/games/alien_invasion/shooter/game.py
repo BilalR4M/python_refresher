@@ -7,11 +7,10 @@ from .core.geometry import letterbox
 from .entities.ship import Ship
 from .entities.bullet import Bullet
 from .entities.alien import Alien
-from .entities.commander import Commander, EnemyBullet
+from .entities.commander import Commander
 from .entities.boss import Boss
 from .entities.buff import BuffCapsule
 from .entities.particle import Particle, Popup
-from .entities.muzzle_flash import MuzzleFlash
 from .simulation.formation import Formation
 from .simulation.buff_director import BuffDirector
 from .ui.hud import HUD
@@ -33,18 +32,24 @@ class Game:
             pygame.mixer.init()
         except Exception:
             pass
-        self.settings = None
         import shooter.settings as S
+        self.settings = S
         self.S = S
         self.screen = pygame.display.set_mode((LOGICAL_W, LOGICAL_H), pygame.RESIZABLE)
         pygame.display.set_caption("Space Shooter")
         self.clock = pygame.time.Clock()
+        self.key_state = {}
         self.dt = 0.0
         self.state = GameState.TITLE
 
         # assets
         ship_path = os.path.join(os.path.dirname(__file__), '..', 'assets', 'ship', 'space_ship_v1.png')
-        ship_img = pygame.image.load(ship_path).convert_alpha()
+        try:
+            ship_img = pygame.image.load(ship_path).convert_alpha()
+        except Exception:
+            # graceful fallback: a colored ship silhouette so the game still boots
+            ship_img = pygame.Surface((36, 28), pygame.SRCALPHA)
+            pygame.draw.ellipse(ship_img, (80, 200, 120), ship_img.get_rect())
         self.assets = {'ship': ship_img}
 
         self.stats = GameStats()
@@ -118,6 +123,7 @@ class Game:
             if e.type == pygame.QUIT:
                 raise SystemExit
             if e.type == pygame.KEYDOWN:
+                self.key_state[e.key] = True
                 if e.key == pygame.K_ESCAPE:
                     if self.state == GameState.PLAYING:
                         self.state = GameState.PAUSED
@@ -135,16 +141,29 @@ class Game:
                         self.state = GameState.PLAYING
                 if e.key == pygame.K_m:
                     self.sfx.toggle_mute()
+            if e.type == pygame.KEYUP:
+                self.key_state[e.key] = False
+            if e.type == pygame.WINDOWFOCUSLOST:
+                # clear keys so no stuck movement when the window loses focus
+                self.key_state.clear()
             if e.type == pygame.MOUSEBUTTONDOWN and self.state == GameState.TITLE:
                 vp, scale = letterbox(self.screen, LOGICAL_W, LOGICAL_H)
                 mx, my = e.pos
                 lx = (mx - vp.x) / scale
                 ly = (my - vp.y) / scale
-                if hasattr(self.screens, 'play_rect') and self.screens.play_rect.collidepoint(lx, ly):
+                if self.screens.play_rect.collidepoint(lx, ly):
                     self.state = GameState.PLAYING
 
     def _update(self):
-        keys = pygame.key.get_pressed()
+        # Continuous movement: authoritative per-frame keyboard state OR-ed with
+        # the event-based key_state so real keyboards and injected test state both work.
+        pressed = pygame.key.get_pressed()
+        keys = {
+            pygame.K_LEFT: self.key_state.get(pygame.K_LEFT, False) or bool(pressed[pygame.K_LEFT]),
+            pygame.K_RIGHT: self.key_state.get(pygame.K_RIGHT, False) or bool(pressed[pygame.K_RIGHT]),
+            pygame.K_a: self.key_state.get(pygame.K_a, False) or bool(pressed[pygame.K_a]),
+            pygame.K_d: self.key_state.get(pygame.K_d, False) or bool(pressed[pygame.K_d]),
+        }
         self.ship.update(self.dt, keys)
 
         # bullets
@@ -179,6 +198,7 @@ class Game:
 
         # collisions bullets vs aliens
         for b in list(self.bullets):
+            consumed_by_alien = False
             for a in list(self.formation.aliens):
                 if self._aabb(b.rect, a.rect):
                     if a.hit():
@@ -190,7 +210,11 @@ class Game:
                     if not b.pierce:
                         if b in self.bullets:
                             self.bullets.remove(b)
+                        consumed_by_alien = True
                         break
+            # a non-pierce bullet spent on an alien cannot also hit commander/boss
+            if consumed_by_alien:
+                continue
             # commander
             if self.commander and self.commander.hp > 0 and self._aabb(b.rect, self.commander.rect):
                 if self.commander.hit():
@@ -212,29 +236,41 @@ class Game:
                     if b in self.bullets:
                         self.bullets.remove(b)
 
-        # enemy bullets vs ship
+        # enemy bullets vs ship: one collision per frame, no stale-snapshot remove crash.
+        ship_hit_damaging = False
         for eb in list(self.enemy_bullets):
-            if self.ship.rect.colliderect(eb.rect):
-                if 'SHIELD' in self.stats.buffs:
-                    del self.stats.buffs['SHIELD']
+            if not self.ship.rect.colliderect(eb.rect):
+                continue
+            if 'SHIELD' in self.stats.buffs:
+                del self.stats.buffs['SHIELD']
+                if eb in self.enemy_bullets:
                     self.enemy_bullets.remove(eb)
-                    self._burst(self.ship.rect.center, (100, 220, 255))
-                else:
-                    self._ship_hit()
-                    self.enemy_bullets.remove(eb)
-
-        # alien vs ship
-        for a in self.formation.aliens:
-            if self.ship.rect.colliderect(a.rect):
-                self._ship_hit()
+                self._burst(self.ship.rect.center, (100, 220, 255))
                 break
-        if self.commander and self.commander.rect.colliderect(self.ship.rect):
             self._ship_hit()
-        if self.boss and self.boss.rect.colliderect(self.ship.rect):
-            self._ship_hit()
+            ship_hit_damaging = True
+            if eb in self.enemy_bullets:
+                self.enemy_bullets.remove(eb)
+            break
 
-        # wave clear
-        if not self.formation.aliens and self.commander is None and self.boss is None:
+        # only resolve one more source if nothing collided yet
+        if not ship_hit_damaging:
+            for a in self.formation.aliens:
+                if self.ship.rect.colliderect(a.rect):
+                    self._ship_hit()
+                    ship_hit_damaging = True
+                    break
+        if not ship_hit_damaging and self.commander and self.commander.rect.colliderect(self.ship.rect):
+            self._ship_hit()
+            ship_hit_damaging = True
+        if not ship_hit_damaging and self.boss and self.boss.rect.colliderect(self.ship.rect):
+            self._ship_hit()
+            ship_hit_damaging = True
+
+        # wave clear (skip on the same frame as a damaging hit so the ship is
+        # not immediately respawned into a new wave)
+        if (not ship_hit_damaging and not self.formation.aliens
+                and self.commander is None and self.boss is None):
             self.stats.wave += 1
             self._start_wave()
             self.sfx.play('level')

@@ -1,6 +1,7 @@
 import random
 from ..settings import BUFF_KILL_THRESHOLD, BUFF_PITY_CAP, BUFF_DURATION, BUFF_BLINK
 from ..entities.buff import BuffCapsule
+from ..entities.particle import Popup
 
 
 class BuffDirector:
@@ -11,17 +12,18 @@ class BuffDirector:
         s = self.game.stats
         s.kills_since_buff += 1
         s.combo += 1
-        pity = s.kills_since_buff >= BUFF_PITY_CAP
-        if s.kills_since_buff >= BUFF_KILL_THRESHOLD or pity:
+        s.pity += 1
+        # Threshold spawns first (10 kills); pity guarantees a spawn at 20 kills
+        # without a drop, so both counters reset together on a spawn.
+        if s.kills_since_buff >= BUFF_KILL_THRESHOLD or s.pity >= BUFF_PITY_CAP:
             self.spawn_capsule()
             s.kills_since_buff = 0
+            s.pity = 0
 
     def spawn_capsule(self):
-        import random
         kind = random.choice(BuffCapsule.BUFFS)
         cap = BuffCapsule(self.game, 480, 80, kind)
         self.game.buffs_list.append(cap)
-
     def reset(self):
         s = self.game.stats
         s.kills_since_buff = 0
