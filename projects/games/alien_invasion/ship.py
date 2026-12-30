@@ -1,3 +1,4 @@
+import os
 import pygame
 from pygame.sprite import Sprite
 
@@ -13,8 +14,19 @@ class Ship(Sprite):
         self.screen_rect = ai_game.screen.get_rect()
 
         # Load the ship image and get its rect.
-        self.image = pygame.image.load('assets/ship/space_ship_v1.png')
+        image_path = os.path.join(os.path.dirname(__file__), 'assets', 'ship', 'space_ship_v1.png')
+        self.image = pygame.image.load(image_path)
         self.rect = self.image.get_rect()
+
+        # Start each new ship at the bottom center of the screen.
+        self.rect.midbottom = self.screen_rect.midbottom
+
+        # Movement flags
+        self.moving_right = False
+        self.moving_left = False
+
+        # Store a decimal value for the ship's horizontal position.
+        self.x = float(self.rect.x)
 
         # Start each new ship at the bottom center of the screen.
         self.rect.midbottom = self.screen_rect.midbottom

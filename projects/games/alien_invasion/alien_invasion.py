@@ -28,6 +28,9 @@ class AlienInvasion:
         self.stats = GameStats(self)
         self.sb = Scoreboard(self)
 
+        self.clock = pygame.time.Clock()
+        self.dt = 0.0
+
         self.ship = Ship(self)
         self.bullets = pygame.sprite.Group()
         self.aliens = pygame.sprite.Group()
@@ -42,16 +45,20 @@ class AlienInvasion:
         self.level_banner_text = ""
 
     def run_game(self):
-        while True:
-            self._check_events()
-            if self.stats.game_active:
-                self.ship.update()
-                self._update_bullets()
-                self._update_aliens()
-                self.flashes.update()
-                if self.boss is not None:
-                    self.boss.update()
-            self._update_screen()
+        try:
+            while True:
+                self.dt = self.clock.tick(60) / 1000.0
+                self._check_events()
+                if self.stats.game_active:
+                    self.ship.update()
+                    self._update_bullets()
+                    self._update_aliens()
+                    self.flashes.update()
+                    if self.boss is not None:
+                        self.boss.update()
+                self._update_screen()
+        finally:
+            pygame.quit()
 
     def _check_events(self):
         for event in pygame.event.get():

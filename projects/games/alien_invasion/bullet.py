@@ -12,10 +12,14 @@ class Bullet(Sprite):
         self.settings = ai_game.settings
         self.color = self.settings.bullet_color
 
-        # Create a bullet rect at (0, 0) and then set correct position.
+        # Create a bullet rect and a matching surface so Group.draw works.
         self.rect = pygame.Rect(0, 0, self.settings.bullet_width,
                                 self.settings.bullet_height)
         self.rect.midtop = ai_game.ship.rect.midtop
+        self.image = pygame.Surface((self.settings.bullet_width,
+                                     self.settings.bullet_height),
+                                    pygame.SRCALPHA)
+        pygame.draw.rect(self.image, self.color, self.image.get_rect())
 
         # Store the bullet's position as a decimal value.
         self.y = float(self.rect.y)
@@ -28,3 +32,4 @@ class Bullet(Sprite):
     def draw_bullet(self):
         """Draw the bullet to the screen."""
         pygame.draw.rect(self.screen, self.color, self.rect)
+
